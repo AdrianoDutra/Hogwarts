@@ -8,41 +8,39 @@ namespace Hogwarts.Data.Test
 {
     public abstract class BaseTest
     {
-        public BaseTest()
-        {
-
-        }
-
-        
-
     }
 
+    /// <summary>
+    /// Banco em memória para os testes de repositório.
+    ///
+    /// Antes este fixture apontava para um SQL Server local ("Server=."), com usuário e
+    /// senha escritos no código: o teste só passava em uma máquina com aquele servidor
+    /// instalado, e as credenciais vazavam no repositório. Com InMemory o teste roda em
+    /// qualquer lugar, sem serviço externo e sem segredo.
+    /// </summary>
     public class DbTeste : IDisposable
     {
-        private string dataBaseName = $"dbhogwarts_test_{Guid.NewGuid().ToString().Replace("-", string.Empty)}";
-        public ServiceProvider ServiceProvider { get; private set; }
+        private readonly string _nomeDoBanco = $"dbhogwarts_test_{Guid.NewGuid():N}";
+
+        public ServiceProvider ServiceProvider { get; }
 
         public DbTeste()
         {
             var serviceCollection = new ServiceCollection();
-            serviceCollection.AddDbContext<MyContext>(o =>
-                o.UseSqlServer($"Server=.;Initial Catalog={dataBaseName};MultipleActiveResultSets=true;User ID=UserPotter;Password=Teste@159"), ServiceLifetime.Transient);
 
+            serviceCollection.AddDbContext<MyContext>(opcoes =>
+                opcoes.UseInMemoryDatabase(_nomeDoBanco), ServiceLifetime.Transient);
 
             ServiceProvider = serviceCollection.BuildServiceProvider();
-            using (var context = ServiceProvider.GetService<MyContext>())
-            {
-                context.Database.EnsureCreated();
-            }
+
+            using var context = ServiceProvider.GetRequiredService<MyContext>();
+            context.Database.EnsureCreated();
         }
 
         public void Dispose()
         {
-            using (var context = ServiceProvider.GetService<MyContext>())
-            {
-                context.Database.EnsureDeleted();
-            }
+            using var context = ServiceProvider.GetRequiredService<MyContext>();
+            context.Database.EnsureDeleted();
         }
-
     }
 }
