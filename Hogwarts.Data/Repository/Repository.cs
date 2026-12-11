@@ -1,4 +1,4 @@
-﻿using Hogwarts.Data.Context;
+using Hogwarts.Data.Context;
 using Hogwarts.Domain.Entities;
 using Hogwarts.Domain.Interfaces.Repository;
 using Microsoft.EntityFrameworkCore;
@@ -10,7 +10,8 @@ namespace Hogwarts.Data.Repository
     public class Repository<T> : IRepository<T> where T : BaseEntity
     {
         protected readonly MyContext _myContext;
-        private DbSet<T> _dbSet;
+        private readonly DbSet<T> _dbSet;
+
         public Repository(MyContext myContext)
         {
             _myContext = myContext;
@@ -19,75 +20,52 @@ namespace Hogwarts.Data.Repository
 
         public async Task<T> InsertAsync(T item)
         {
-            try
+            if (item.id == Guid.Empty)
             {
-                if (item.id == Guid.Empty)
-                {
-                    item.id = Guid.NewGuid();
-                }
-                _dbSet.Add(item);
-                await _myContext.SaveChangesAsync();
+                item.id = Guid.NewGuid();
             }
-            catch
-            {
-                throw;
-            }
+
+            _dbSet.Add(item);
+            await _myContext.SaveChangesAsync();
             return item;
         }
+
         public async Task<T> UpdateAsync(T item)
         {
-            try
-            {
-                var result = await _dbSet.SingleOrDefaultAsync(p => p.id.Equals(item.id));
-                if (result == null)
-                {
-                    return null;
-                }
-                _myContext.Entry(result).CurrentValues.SetValues(item);
-                await _myContext.SaveChangesAsync();
+            var result = await _dbSet.SingleOrDefaultAsync(p => p.id.Equals(item.id));
 
-            }
-            catch
+            if (result == null)
             {
-                throw;
+                return null;
             }
-            return item;
+
+            _myContext.Entry(result).CurrentValues.SetValues(item);
+            await _myContext.SaveChangesAsync();
+            return result;
         }
 
         public async Task<bool> DeleteAsync(Guid id)
         {
-            try
+            var result = await _dbSet.SingleOrDefaultAsync(p => p.id.Equals(id));
+
+            if (result == null)
             {
-                var result = await _dbSet.SingleOrDefaultAsync(p => p.id.Equals(id));
-                if (result == null)
-                {
-                    return false;
-                }
-                _dbSet.Remove(result);
-                await _myContext.SaveChangesAsync();
-                return true;
+                return false;
             }
-            catch
-            {
-                throw;
-            }
+
+            _dbSet.Remove(result);
+            await _myContext.SaveChangesAsync();
+            return true;
         }
 
         public async Task<bool> ExistAsync(Guid id)
         {
             return await _dbSet.AnyAsync(p => p.id.Equals(id));
         }
-          
+
         public async Task<T> SelectAsync(Guid id)
         {
-            try
-            {
-                return await _dbSet.SingleOrDefaultAsync(p => p.id.Equals(id));
-            }
-            catch 
-            {
-                throw;
-            }
+            return await _dbSet.AsNoTracking().SingleOrDefaultAsync(p => p.id.Equals(id));
         }
     }
 }
