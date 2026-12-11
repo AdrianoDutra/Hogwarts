@@ -1,0 +1,210 @@
+{
+  "openapi": "3.0.1",
+  "info": {
+    "title": "Hogwarts Characters API",
+    "description": "API REST de personagens de Hogwarts — CRUD em camadas (Domain, Data, Service, Application) com ASP.NET Core, Entity Framework Core e SQL Server.",
+    "contact": {
+      "name": "Adriano Tiago Dutra",
+      "url": "https://github.com/AdrianoDutra"
+    },
+    "version": "v1"
+  },
+  "paths": {
+    "/api/Character/GetAllCharacterHouse/house={house}": {
+      "get": {
+        "tags": ["Character"],
+        "summary": "Lista os personagens de uma casa.",
+        "parameters": [
+          {
+            "name": "house",
+            "in": "path",
+            "description": "Id da casa (GUID). Ex.: 1760529f-6d51-4cb1-bcb1-25087fce5bde",
+            "required": true,
+            "schema": { "type": "string" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": { "application/json": { "schema": { } } }
+          }
+        }
+      }
+    },
+    "/api/Character/{id}": {
+      "get": {
+        "tags": ["Character"],
+        "summary": "Busca um personagem pelo id.",
+        "operationId": "GetWithId",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "format": "uuid" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/CharacterResultDto" }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ProblemDetails" }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": ["Character"],
+        "summary": "Remove um personagem. Devolve 404 quando o id não existe.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "format": "uuid" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": { "type": "boolean" }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ProblemDetails" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/Character": {
+      "post": {
+        "tags": ["Character"],
+        "summary": "Cadastra um personagem.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CharacterInsertDto" }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/CharacterResultDto" }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ProblemDetails" }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": ["Character"],
+        "summary": "Atualiza um personagem existente.",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CharacterUpdateDto" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/CharacterResultDto" }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/ProblemDetails" }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "CharacterInsertDto": {
+        "required": ["house", "name", "patronus", "role", "school"],
+        "type": "object",
+        "properties": {
+          "name": { "maxLength": 100, "minLength": 0, "type": "string" },
+          "role": { "maxLength": 100, "minLength": 0, "type": "string" },
+          "school": { "maxLength": 100, "minLength": 0, "type": "string" },
+          "house": { "maxLength": 36, "minLength": 0, "type": "string" },
+          "patronus": { "maxLength": 100, "minLength": 0, "type": "string" }
+        },
+        "additionalProperties": false
+      },
+      "CharacterResultDto": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "name": { "type": "string", "nullable": true },
+          "role": { "type": "string", "nullable": true },
+          "school": { "type": "string", "nullable": true },
+          "house": { "type": "string", "nullable": true },
+          "patronus": { "type": "string", "nullable": true }
+        },
+        "additionalProperties": false
+      },
+      "CharacterUpdateDto": {
+        "required": ["house", "id", "name", "patronus", "role", "school"],
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "name": { "maxLength": 100, "minLength": 0, "type": "string" },
+          "role": { "maxLength": 100, "minLength": 0, "type": "string" },
+          "school": { "maxLength": 100, "minLength": 0, "type": "string" },
+          "house": { "maxLength": 36, "minLength": 0, "type": "string" },
+          "patronus": { "maxLength": 100, "minLength": 0, "type": "string" }
+        },
+        "additionalProperties": false
+      },
+      "ProblemDetails": {
+        "type": "object",
+        "properties": {
+          "type": { "type": "string", "nullable": true },
+          "title": { "type": "string", "nullable": true },
+          "status": { "type": "integer", "format": "int32", "nullable": true },
+          "detail": { "type": "string", "nullable": true },
+          "instance": { "type": "string", "nullable": true }
+        },
+        "additionalProperties": { }
+      }
+    }
+  }
+}
